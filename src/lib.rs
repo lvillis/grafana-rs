@@ -45,9 +45,7 @@ compile_error!("Enable at least one of: async, blocking");
     not(feature = "blocking-tls-rustls-aws-lc-rs"),
     not(feature = "blocking-tls-native")
 ))]
-compile_error!(
-    "Enable at least one reqx TLS feature: async-tls-* or blocking-tls-*"
-);
+compile_error!("Enable at least one reqx TLS feature: async-tls-* or blocking-tls-*");
 
 #[cfg(all(
     feature = "async",
@@ -79,7 +77,9 @@ compile_error!("feature `blocking` requires one blocking TLS feature: blocking-t
     ),
     not(feature = "multi-tls")
 ))]
-compile_error!("Enable only one async TLS backend: async-tls-rustls-ring / async-tls-rustls-aws-lc-rs / async-tls-native");
+compile_error!(
+    "Enable only one async TLS backend: async-tls-rustls-ring / async-tls-rustls-aws-lc-rs / async-tls-native"
+);
 
 #[cfg(all(
     feature = "blocking",
@@ -96,7 +96,9 @@ compile_error!("Enable only one async TLS backend: async-tls-rustls-ring / async
     ),
     not(feature = "multi-tls")
 ))]
-compile_error!("Enable only one blocking TLS backend: blocking-tls-rustls-ring / blocking-tls-rustls-aws-lc-rs / blocking-tls-native");
+compile_error!(
+    "Enable only one blocking TLS backend: blocking-tls-rustls-ring / blocking-tls-rustls-aws-lc-rs / blocking-tls-native"
+);
 
 #[cfg(any(feature = "async", feature = "blocking"))]
 pub mod api;
