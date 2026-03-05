@@ -4,15 +4,26 @@ on:
   push:
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
   fmt:
     name: fmt
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: 1.92.0
+          toolchain: 1.93.1
           components: rustfmt
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --check
@@ -20,53 +31,82 @@ jobs:
   clippy:
     name: clippy (all-features)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: 1.92.0
+          toolchain: 1.93.1
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo clippy --all-targets --all-features --locked -- -D warnings
 
   test:
-    name: test (${{ matrix.os }}, ${{ matrix.variant }})
+    name: test (${{ matrix.os }}, ${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        variant:
-          - default
-          - rustls
-          - blocking-rustls
-          - native-tls
-          - blocking-native-tls
-          - all-features
+        include:
+          - os: ubuntu-latest
+            name: default
+            cmd: cargo test --locked
+          - os: windows-latest
+            name: default
+            cmd: cargo test --locked
+
+          - os: ubuntu-latest
+            name: async-tls-native
+            openssl: true
+            cmd: cargo test --locked --no-default-features --features async-tls-native
+          - os: windows-latest
+            name: async-tls-native
+            cmd: cargo test --locked --no-default-features --features async-tls-native
+
+          - os: ubuntu-latest
+            name: blocking-tls-native
+            openssl: true
+            cmd: cargo test --locked --no-default-features --features blocking-tls-native
+          - os: windows-latest
+            name: blocking-tls-native
+            cmd: cargo test --locked --no-default-features --features blocking-tls-native
+
+          - os: ubuntu-latest
+            name: blocking-tls-rustls-ring
+            cmd: cargo test --locked --no-default-features --features blocking-tls-rustls-ring
+          - os: windows-latest
+            name: blocking-tls-rustls-ring
+            cmd: cargo test --locked --no-default-features --features blocking-tls-rustls-ring
+
+          - os: ubuntu-latest
+            name: async-tls-rustls-aws-lc-rs
+            cmd: cargo test --locked --no-default-features --features async-tls-rustls-aws-lc-rs
+          - os: ubuntu-latest
+            name: blocking-tls-rustls-aws-lc-rs
+            cmd: cargo test --locked --no-default-features --features blocking-tls-rustls-aws-lc-rs
     steps:
       - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: 1.92.0
+          toolchain: 1.93.1
       - uses: Swatinem/rust-cache@v2
       - name: Install OpenSSL (Ubuntu)
-        if: matrix.os == 'ubuntu-latest' && (matrix.variant == 'native-tls' || matrix.variant == 'blocking-native-tls' || matrix.variant == 'all-features')
+        if: matrix.os == 'ubuntu-latest' && matrix.openssl == true
         run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev
-      - name: cargo test (default)
-        if: matrix.variant == 'default'
-        run: cargo test
-      - name: cargo test (rustls)
-        if: matrix.variant == 'rustls'
-        run: cargo test --no-default-features --features async,rustls
-      - name: cargo test (blocking-rustls)
-        if: matrix.variant == 'blocking-rustls'
-        run: cargo test --no-default-features --features blocking,rustls
-      - name: cargo test (native-tls)
-        if: matrix.variant == 'native-tls'
-        run: cargo test --no-default-features --features async,native-tls
-      - name: cargo test (blocking-native-tls)
-        if: matrix.variant == 'blocking-native-tls'
-        run: cargo test --no-default-features --features blocking,native-tls
-      - name: cargo test (all-features)
-        if: matrix.variant == 'all-features'
-        run: cargo test --all-features
+      - name: cargo test
+        run: ${{ matrix.cmd }}
+
+  test-all-features:
+    name: test (ubuntu, all-features)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.93.1
+      - uses: Swatinem/rust-cache@v2
+      - name: Install OpenSSL (Ubuntu)
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev
+      - run: cargo test --locked --all-features

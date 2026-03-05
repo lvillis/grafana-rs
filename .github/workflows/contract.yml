@@ -1,13 +1,22 @@
 name: Contract (Grafana latest)
 
-#on:
-#  workflow_dispatch:
-#  schedule:
-#    - cron: "0 3 * * *"
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   contract:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       grafana:
         image: grafana/grafana-oss:latest
@@ -18,9 +27,9 @@ jobs:
           GF_SECURITY_ADMIN_PASSWORD: admin
     steps:
       - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: 1.92.0
+          toolchain: 1.93.1
       - uses: Swatinem/rust-cache@v2
       - name: Wait for Grafana
         run: |
@@ -36,5 +45,4 @@ jobs:
           GRAFANA_BASE_URL: http://localhost:3000
           GRAFANA_USERNAME: admin
           GRAFANA_PASSWORD: admin
-        run: cargo test --test contract -- --ignored
-
+        run: cargo test --locked --test contract -- --ignored
