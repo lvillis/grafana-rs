@@ -3,6 +3,10 @@
 ### 🚀 Features
 
 - [**breaking**] Migrate to reqx
+
+### ⚙️ Miscellaneous Tasks
+
+- Release grafana version 0.1.4
 ## [0.1.3] - 2026-01-02
 
 ### ⚙️ Miscellaneous Tasks
