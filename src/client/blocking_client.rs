@@ -469,7 +469,7 @@ impl BlockingClientBuilder {
             _ => util::url::endpoint(&self.base_url, &["api"])?,
         };
 
-        let transport = BlockingTransport::new(&self.transport)?;
+        let transport = BlockingTransport::new(&self.transport, &api_base_url)?;
 
         Ok(BlockingClient {
             inner: Arc::new(Inner {

@@ -9,7 +9,7 @@ Ergonomic Rust SDK for Grafana's HTTP API, with async and blocking clients.
 [![Crates.io](https://img.shields.io/crates/v/grafana.svg)](https://crates.io/crates/grafana)&nbsp;
 [![Downloads](https://img.shields.io/crates/d/grafana.svg)](https://crates.io/crates/grafana)&nbsp;
 [![Docs.rs](https://img.shields.io/docsrs/grafana)](https://docs.rs/grafana)&nbsp;
-[![MSRV](https://img.shields.io/badge/MSRV-1.92-blue)](Cargo.toml)&nbsp;
+[![MSRV](https://img.shields.io/badge/MSRV-1.93-blue)](Cargo.toml)&nbsp;
 [![CI](https://github.com/lvillis/grafana-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/lvillis/grafana-rs/actions/workflows/ci.yml)&nbsp;
 [![Repo Size](https://img.shields.io/github/repo-size/lvillis/grafana-rs?color=328657)](https://github.com/lvillis/grafana-rs)&nbsp;
 [![License](https://img.shields.io/crates/l/grafana.svg)](LICENSE)
@@ -23,24 +23,32 @@ Ergonomic Rust SDK for Grafana's HTTP API, with async and blocking clients.
 
 ```toml
 [dependencies]
-grafana = "0.1" # async + rustls (default)
+grafana = "0.1" # async-tls-rustls-ring (default)
 ```
 
 Blocking-only (no Tokio):
 
 ```toml
 [dependencies]
-grafana = { version = "0.1", default-features = false, features = ["blocking", "rustls"] }
+grafana = { version = "0.1", default-features = false, features = ["blocking-tls-rustls-ring"] }
 ```
 
-Native TLS: replace `rustls` with `native-tls` (and set `default-features = false`).
+Blocking + native TLS:
+
+```toml
+[dependencies]
+grafana = { version = "0.1", default-features = false, features = ["blocking-tls-native"] }
+```
 
 ### Features
 
-- `async` (default): `tokio` + `reqwest`.
-- `blocking`: `reqwest::blocking`.
-- `rustls` (default) / `native-tls`: pick one TLS backend.
+- `async` (default) / `blocking`: pick one or both client modes.
+- `async-tls-rustls-ring` (default), `async-tls-rustls-aws-lc-rs`, `async-tls-native`
+- `blocking-tls-rustls-ring`, `blocking-tls-rustls-aws-lc-rs`, `blocking-tls-native`
 - `tracing`: request spans.
+
+Also supports reqx feature passthrough (advanced):
+- Runtime knobs: `otel`, `strict-feature-guards`, `_all-features-compat`
 
 If you run inside Tokio, call blocking APIs from `spawn_blocking` or a dedicated thread pool.
 

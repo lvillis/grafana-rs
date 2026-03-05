@@ -474,7 +474,7 @@ impl ClientBuilder {
             _ => util::url::endpoint(&self.base_url, &["api"])?,
         };
 
-        let transport = AsyncTransport::new(&self.transport)?;
+        let transport = AsyncTransport::new(&self.transport, &api_base_url)?;
 
         Ok(Client {
             inner: Arc::new(Inner {

@@ -9,19 +9,15 @@ use crate::{
 };
 
 pub(crate) struct AsyncTransport {
-    client: reqwest::Client,
+    client: reqx::Client,
 }
 
 impl AsyncTransport {
-    pub(crate) fn new(config: &TransportConfig) -> Result<Self> {
-        #[cfg(feature = "rustls")]
-        if rustls::crypto::CryptoProvider::get_default().is_none() {
-            let _ = rustls::crypto::ring::default_provider().install_default();
-        }
-
-        let client = reqwest::Client::builder()
-            .timeout(config.timeout)
+    pub(crate) fn new(config: &TransportConfig, base_url: &url::Url) -> Result<Self> {
+        let client = reqx::Client::builder(base_url.as_str())
+            .request_timeout(config.timeout)
             .connect_timeout(config.connect_timeout)
+            .retry_policy(reqx::RetryPolicy::disabled())
             .build()
             .map_err(|e| Error::transport("failed to build HTTP client", e))?;
 
@@ -139,38 +135,34 @@ impl AsyncTransport {
             }
             ctx.auth.apply(&mut headers)?;
 
-            let mut request = self
-                .client
-                .request(method.clone(), url.clone())
-                .headers(headers);
+            let mut request = self.client.request(method.clone(), url.as_str().to_owned());
+            for (name, value) in &headers {
+                request = request.header(name.clone(), value.clone());
+            }
             if let Some(query) = query {
-                request = request.query(query);
+                request = request
+                    .query(query)
+                    .map_err(|e| Error::transport("failed to serialize request query", e))?;
             }
             if let Some(body) = body {
-                request = request.json(body);
+                request = request
+                    .json(body)
+                    .map_err(|e| Error::transport("failed to serialize request body", e))?;
             }
             if let Some(timeout) = options.and_then(RequestOptions::timeout_override) {
                 request = request.timeout(timeout);
             }
 
-            let response = request.send().await;
+            let response = request.send_with_status().await;
             match response {
                 Ok(response) => {
                     let status = response.status();
                     let headers = response.headers().clone();
+                    let bytes = response.body().to_vec();
 
                     if status.is_success() {
-                        let bytes = response
-                            .bytes()
-                            .await
-                            .map_err(|e| Error::transport("failed to read response body", e))?;
-                        return Ok(ResponseBytes::new(status, headers, bytes.to_vec()));
+                        return Ok(ResponseBytes::new(status, headers, bytes));
                     }
-
-                    let bytes = response
-                        .bytes()
-                        .await
-                        .map_err(|e| Error::transport("failed to read error response body", e))?;
 
                     let retry_after = super::extract_retry_after(&headers);
                     let http = HttpError::new(method.clone(), path.clone(), Some(status))
@@ -257,34 +249,30 @@ impl AsyncTransport {
 
             let mut request = self
                 .client
-                .request(method.clone(), url.clone())
-                .headers(headers)
+                .request(method.clone(), url.as_str().to_owned())
                 .body(body.to_owned());
+            for (name, value) in &headers {
+                request = request.header(name.clone(), value.clone());
+            }
             if let Some(query) = query {
-                request = request.query(query);
+                request = request
+                    .query(query)
+                    .map_err(|e| Error::transport("failed to serialize request query", e))?;
             }
             if let Some(timeout) = options.and_then(RequestOptions::timeout_override) {
                 request = request.timeout(timeout);
             }
 
-            let response = request.send().await;
+            let response = request.send_with_status().await;
             match response {
                 Ok(response) => {
                     let status = response.status();
                     let headers = response.headers().clone();
+                    let bytes = response.body().to_vec();
 
                     if status.is_success() {
-                        let bytes = response
-                            .bytes()
-                            .await
-                            .map_err(|e| Error::transport("failed to read response body", e))?;
-                        return Ok(ResponseBytes::new(status, headers, bytes.to_vec()));
+                        return Ok(ResponseBytes::new(status, headers, bytes));
                     }
-
-                    let bytes = response
-                        .bytes()
-                        .await
-                        .map_err(|e| Error::transport("failed to read error response body", e))?;
 
                     let retry_after = super::extract_retry_after(&headers);
                     let http = HttpError::new(method.clone(), path.clone(), Some(status))

@@ -4,7 +4,7 @@ version = "0.1.3"
 description = "Ergonomic Rust SDK for Grafana's HTTP API, with async and blocking clients."
 license = "MIT"
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.93"
 publish = true
 readme = "README.md"
 repository = "https://github.com/lvillis/grafana-rs"
@@ -18,61 +18,59 @@ include = [
   "/src/**",
 ]
 
-[workspace]
-resolver = "3"
-
-[workspace.dependencies]
-base64 = { version = "0.22.1", default-features = false, features = ["std"] }
-fastrand = { version = "2.3.0", default-features = false, features = ["std"] }
-http = { version = "1.4.0", default-features = false }
-httpdate = { version = "1.0.3", default-features = false }
-reqwest = { version = "0.13.1", default-features = false, features = ["json", "query"] }
-rustls = { version = "0.23.35", default-features = false }
-serde = { version = "1.0.228", default-features = false, features = ["derive"] }
-serde_json = { version = "1.0.148", default-features = false, features = ["std"] }
-thiserror = { version = "2.0.17", default-features = false }
-tokio = { version = "1.48.0", default-features = false, features = ["rt", "time"] }
-tracing = { version = "0.1.44", default-features = false, features = ["std"] }
-url = { version = "2.5.7", default-features = false, features = ["serde"] }
-
-wiremock = { version = "0.6.5", default-features = false }
-
 [features]
-default = ["async", "rustls"]
+default = ["async-tls-rustls-ring"]
 
 # Core modes
-async = ["dep:reqwest", "dep:tokio"]
-blocking = ["dep:reqwest", "reqwest?/blocking"]
+async = ["dep:reqx", "dep:tokio", "reqx?/_async"]
+blocking = ["dep:reqx", "reqx?/_blocking"]
 
 # Observability
 tracing = ["dep:tracing"]
 
-# TLS selection (reqwest)
-rustls = ["reqwest?/rustls-no-provider", "dep:rustls"]
-native-tls = ["reqwest?/native-tls"]
+# reqx passthrough (advanced)
+async-tls-rustls-ring = ["async", "reqx?/async-tls-rustls-ring"]
+async-tls-rustls-aws-lc-rs = [
+  "async",
+  "reqx?/async-tls-rustls-aws-lc-rs",
+]
+async-tls-native = ["async", "reqx?/async-tls-native"]
+
+blocking-tls-rustls-ring = [
+  "blocking",
+  "reqx?/blocking-tls-rustls-ring",
+]
+blocking-tls-rustls-aws-lc-rs = [
+  "blocking",
+  "reqx?/blocking-tls-rustls-aws-lc-rs",
+]
+blocking-tls-native = ["blocking", "reqx?/blocking-tls-native"]
+
+otel = ["dep:reqx", "reqx?/otel"]
+strict-feature-guards = ["dep:reqx", "reqx?/strict-feature-guards"]
+_all-features-compat = ["dep:reqx", "reqx?/_all-features-compat"]
 
 # Internal escape hatch to allow `--all-features` builds.
 multi-tls = []
 
 [dependencies]
-fastrand = { workspace = true }
-http = { workspace = true }
-httpdate = { workspace = true }
-reqwest = { workspace = true, optional = true }
-rustls = { workspace = true, optional = true, features = ["ring"] }
-serde = { workspace = true }
-serde_json = { workspace = true }
-thiserror = { workspace = true }
-tokio = { workspace = true, optional = true }
-tracing = { workspace = true, optional = true }
-url = { workspace = true }
-base64 = { workspace = true }
+fastrand = { version = "2.3.0", default-features = false, features = ["std"] }
+http = { version = "1.4.0", default-features = false, features = ["std"] }
+httpdate = { version = "1.0.3", default-features = false }
+reqx = { version = "0.1.23", default-features = false, optional = true }
+serde = { version = "1.0.228", default-features = false, features = ["derive"] }
+serde_json = { version = "1.0.149", default-features = false, features = ["std"] }
+thiserror = { version = "2.0.18", default-features = false }
+tokio = { version = "1.50.0", default-features = false, features = ["rt", "time"], optional = true }
+tracing = { version = "0.1.44", default-features = false, features = ["std"], optional = true }
+url = { version = "2.5.8", default-features = false, features = ["serde"] }
+base64 = { version = "0.22.1", default-features = false, features = ["std"] }
 
 [dev-dependencies]
-http = { workspace = true }
-serde_json = { workspace = true }
-tokio = { workspace = true }
-wiremock = { workspace = true }
+http = { version = "1.4.0", default-features = false, features = ["std"] }
+serde_json = { version = "1.0.149", default-features = false, features = ["std"] }
+tokio = { version = "1.50.0", default-features = false, features = ["rt", "time"] }
+wiremock = { version = "0.6.5", default-features = false }
 
 [package.metadata.release]
 tag-prefix = ""

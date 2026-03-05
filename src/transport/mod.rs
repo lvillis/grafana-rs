@@ -56,12 +56,20 @@ fn is_retryable_status(method: &Method, status: StatusCode) -> bool {
     )
 }
 
-fn is_retryable_transport_error(method: &Method, err: &reqwest::Error) -> bool {
+fn is_retryable_transport_error(method: &Method, err: &reqx::Error) -> bool {
     if !is_idempotent_method(method) {
         return false;
     }
 
-    err.is_timeout() || err.is_connect()
+    matches!(
+        err,
+        reqx::Error::Timeout { .. }
+            | reqx::Error::DeadlineExceeded { .. }
+            | reqx::Error::Transport {
+                kind: reqx::TransportErrorKind::Connect,
+                ..
+            }
+    )
 }
 
 fn is_idempotent_method(method: &Method) -> bool {
