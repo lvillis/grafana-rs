@@ -64,7 +64,7 @@ thiserror = { version = "2.0.18", default-features = false }
 tokio = { version = "1.50.0", default-features = false, features = ["rt", "time"], optional = true }
 tracing = { version = "0.1.44", default-features = false, features = ["std"], optional = true }
 url = { version = "2.5.8", default-features = false, features = ["serde"] }
-base64 = { version = "0.22.1", default-features = false, features = ["std"] }
+base64 = { version = "0.23.0", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 http = { version = "1.4.0", default-features = false, features = ["std"] }
